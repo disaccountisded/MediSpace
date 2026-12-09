@@ -1,0 +1,74 @@
+@model ReservationFormModel
+@using MultiMediaRoomReservationSystem.Services
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="ReservedBy" class="form-label"></label>
+        <input asp-for="ReservedBy" class="form-control" />
+        <span asp-validation-for="ReservedBy" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Department" class="form-label"></label>
+        <input asp-for="Department" class="form-control" placeholder="Example: College of Computer Studies" />
+        <span asp-validation-for="Department" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Purpose" class="form-label"></label>
+        <textarea asp-for="Purpose" class="form-control" rows="2" placeholder="What is the event about?"></textarea>
+        <span asp-validation-for="Purpose" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="EquipmentNeeded" class="form-label"></label>
+        <textarea asp-for="EquipmentNeeded" class="form-control" rows="3"
+                  placeholder="List everything you need, e.g. projector, microphones, 2 speakers, extension cords, 150 chairs"></textarea>
+        <div class="d-flex flex-wrap gap-1 mt-2">
+            <span class="small text-secondary me-1 align-self-center">Quick add:</span>
+            @foreach (var item in new[] { "Projector", "Microphone", "Speakers", "Laptop", "Extension cords", "Whiteboard", "Extra chairs", "Air conditioning" })
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary chip" data-equipment="@item">+ @item</button>
+            }
+        </div>
+        <span asp-validation-for="EquipmentNeeded" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ReservationDate" class="form-label"></label>
+        <input asp-for="ReservationDate" type="date" asp-format="{0:yyyy-MM-dd}" min="@AppClock.Today.ToString("yyyy-MM-dd")" class="form-control" />
+        <span asp-validation-for="ReservationDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input name="StartTime" type="time" value="@Model.StartTime.ToString(@"hh\:mm")" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="EndTime" class="form-label"></label>
+        <input name="EndTime" type="time" value="@Model.EndTime.ToString(@"hh\:mm")" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger small"></span>
+    </div>
+    <div class="col-12"><div id="durationHint" class="form-text"></div></div>
+    <div class="col-md-6">
+        <label asp-for="NumberOfAttendees" class="form-label"></label>
+        <input asp-for="NumberOfAttendees" type="number" min="1" max="@Reservation.MaxAttendees" class="form-control" />
+        <div class="form-text">The room holds a maximum of @Reservation.MaxAttendees students.</div>
+        <span asp-validation-for="NumberOfAttendees" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="LetterFile" class="form-label">
+            Request letter
+            @if (string.IsNullOrEmpty(Model.ExistingLetterName)) { <span class="text-danger">*</span> }
+        </label>
+        <input asp-for="LetterFile" type="file" accept="@LetterUpload.AcceptAttribute" class="form-control" />
+        <div class="form-text">
+            @if (!string.IsNullOrEmpty(Model.ExistingLetterName))
+            {
+                <span>Current letter: <a asp-controller="Letters" asp-action="Download" asp-route-id="@Model.Id">@Model.ExistingLetterName</a>. Choose a file only if you want to replace it. </span>
+            }
+            Attach the letter you made for this event (@LetterUpload.AllowedDescription).
+        </div>
+        <span asp-validation-for="LetterFile" class="text-danger small"></span>
+    </div>
+</div>

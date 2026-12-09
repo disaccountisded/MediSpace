@@ -1,0 +1,118 @@
+@model Reservation
+@{
+    ViewData["Title"] = "Review Reservation";
+    var review = (ReviewViewModel)ViewBag.Review;
+    var pending = Model.Status == ReservationStatus.Pending;
+    var letterExt = System.IO.Path.GetExtension(Model.LetterFileName ?? string.Empty).ToLowerInvariant();
+}
+<a asp-action="Reservations" class="text-decoration-none">&larr; Back to all reservations</a>
+
+<div class="row g-4 mt-1">
+    <div class="col-xl-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white p-4 d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">Request from @Model.ReservedBy</h1>
+                <partial name="_StatusBadge" model="Model.Status" />
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@Model.Email</dd>
+                    <dt class="col-sm-4">Department</dt><dd class="col-sm-8">@Model.Department</dd>
+                    <dt class="col-sm-4">Purpose</dt><dd class="col-sm-8">@Model.Purpose</dd>
+                    <dt class="col-sm-4">Things needed</dt><dd class="col-sm-8" style="white-space: pre-line">@Model.EquipmentNeeded</dd>
+                    <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.ReservationDate.ToString("dddd, MMMM dd, yyyy")</dd>
+                    <dt class="col-sm-4">Requested time</dt><dd class="col-sm-8">@AppClock.Today.Add(Model.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(Model.EndTime).ToString("h:mm tt")</dd>
+                    <dt class="col-sm-4">Attendees</dt><dd class="col-sm-8">@Model.NumberOfAttendees of @Reservation.MaxAttendees</dd>
+                    <dt class="col-sm-4">Request letter</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrEmpty(Model.LetterFileName))
+                        {
+                            <div class="mb-2 text-break">@Model.LetterFileName</div>
+                            <button type="button" class="btn btn-primary icon-btn" data-bs-toggle="modal" data-bs-target="#letterModal" title="Preview letter" aria-label="Preview letter"><partial name="_IconEye" /></button>
+                            <a asp-controller="Letters" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-outline-secondary icon-btn" title="Download letter" aria-label="Download letter"><partial name="_IconDownload" /></a>
+                        }
+                        else { <span class="text-secondary">No letter attached (older request)</span> }
+                    </dd>
+                    <dt class="col-sm-4">Submitted</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white p-4"><h2 class="h5 mb-0">@(pending ? "Your decision" : "Decision")</h2></div>
+            <div class="card-body p-4">
+                @if (pending)
+                {
+                    <form method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="ApprovedEndTime" class="form-label">Room may be used until</label>
+                            <input id="ApprovedEndTime" name="ApprovedEndTime" type="time" class="form-control"
+                                   value="@review.ApprovedEndTime!.Value.ToString(@"hh\:mm")" />
+                            <div class="form-text">Defaults to the requested end time. Change it to set the latest time the Multi Media Room will be operated for this event. Used when approving.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="Comment" class="form-label">Comment for the requester</label>
+                            <textarea id="Comment" name="Comment" rows="4" maxlength="1000" class="form-control"
+                                      placeholder="Optional when approving. Required when disapproving.">@review.Comment</textarea>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" asp-action="Approve" class="btn btn-success flex-fill">Approve</button>
+                            <button type="submit" asp-action="Reject" class="btn btn-danger flex-fill">Disapprove</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="mb-2">
+                        <partial name="_StatusBadge" model="Model.Status" />
+                        @if (!string.IsNullOrEmpty(Model.ReviewedBy)) { <span class="text-secondary small ms-1">by @Model.ReviewedBy</span> }
+                        @if (Model.ReviewedAt is not null) { <span class="text-secondary small">· @Model.ReviewedAt.Value.ToString("MMM dd, yyyy h:mm tt")</span> }
+                    </p>
+                    @if (Model.Status == ReservationStatus.Approved && Model.ApprovedEndTime is not null)
+                    {
+                        <p class="mb-2"><strong>Room may be used until</strong> @AppClock.Today.Add(Model.ApprovedEndTime.Value).ToString("h:mm tt")</p>
+                    }
+                    <p class="mb-0"><strong>Comment:</strong> @(string.IsNullOrWhiteSpace(Model.AdminComment) ? "—" : Model.AdminComment)</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.LetterFileName))
+{
+    <div class="modal fade" id="letterModal" tabindex="-1" aria-labelledby="letterModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-truncate" id="letterModalTitle">@Model.LetterFileName</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body bg-light p-0">
+                    <div id="letterBody" class="letter-body"
+                         data-url="@Url.Action("Preview", "Letters", new { id = Model.Id })"
+                         data-ext="@letterExt"
+                         data-autoopen="@((bool)ViewBag.OpenPreview ? "1" : "0")"></div>
+                </div>
+                <div class="modal-footer">
+                    <a asp-controller="Letters" asp-action="Preview" asp-route-id="@Model.Id" target="_blank" rel="noopener" class="btn btn-outline-secondary icon-btn" title="Open in new tab" aria-label="Open in new tab"><partial name="_IconNewTab" /></a>
+                    <a asp-controller="Letters" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-outline-primary icon-btn" title="Download letter" aria-label="Download letter"><partial name="_IconDownload" /></a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (letterExt == ".docx")
+    {
+        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
+    }
+    <script src="~/js/letter-preview.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,100 @@
+@model CalendarViewModel
+@{
+    ViewData["Title"] = "My Dashboard";
+    var today = MultiMediaRoomReservationSystem.Services.AppClock.Today;
+    var first = new DateTime(Model.Year, Model.Month, 1);
+    var gridStart = first.AddDays(-(int)first.DayOfWeek);
+    var last = first.AddMonths(1).AddDays(-1);
+    var gridEnd = last.AddDays(6 - (int)last.DayOfWeek);
+    var prev = first.AddMonths(-1);
+    var next = first.AddMonths(1);
+    var byDay = Model.Events
+        .GroupBy(e => e.ReservationDate.Date)
+        .ToDictionary(g => g.Key, g => g.OrderBy(e => e.StartTime).ToList());
+    var dayNames = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <p class="text-primary fw-semibold text-uppercase small mb-1">My dashboard</p>
+        <h1 class="h2 fw-bold mb-0">Hello, @Model.FullName</h1>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ New Reservation</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><a asp-action="MyRequests" class="text-decoration-none text-reset"><div class="card summary-card h-100 stat-link"><div class="card-body">
+        <div class="text-secondary small">My requests</div><div class="display-6 fw-semibold">@Model.Total</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a asp-action="MyRequests" asp-route-status="Pending" class="text-decoration-none text-reset"><div class="card summary-card h-100 stat-link"><div class="card-body">
+        <div class="text-secondary small">Pending</div><div class="display-6 fw-semibold text-warning">@Model.Pending</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a asp-action="MyRequests" asp-route-status="Approved" class="text-decoration-none text-reset"><div class="card summary-card h-100 stat-link"><div class="card-body">
+        <div class="text-secondary small">Approved</div><div class="display-6 fw-semibold text-success">@Model.Approved</div></div></div></a></div>
+    <div class="col-6 col-md-3"><a asp-action="MyRequests" asp-route-status="Rejected" class="text-decoration-none text-reset"><div class="card summary-card h-100 stat-link"><div class="card-body">
+        <div class="text-secondary small">Disapproved</div><div class="display-6 fw-semibold text-danger">@Model.Rejected</div></div></div></a></div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" class="btn btn-sm btn-outline-secondary" aria-label="Previous month">&lsaquo;</a>
+            <a asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" class="btn btn-sm btn-outline-secondary" aria-label="Next month">&rsaquo;</a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-primary">Today</a>
+            <h2 class="h5 mb-0 ms-2">@first.ToString("MMMM yyyy")</h2>
+        </div>
+        <div class="small text-secondary">
+            <span class="cal-dot"></span> Approved events (everyone) · click an open day to request it
+        </div>
+    </div>
+    <div class="card-body p-2 p-md-3">
+        <div class="cal-scroll">
+            <div class="cal">
+                <div class="cal-head">
+                    @foreach (var n in dayNames)
+                    {
+                        <div>@n</div>
+                    }
+                </div>
+                @for (var weekStart = gridStart; weekStart <= gridEnd; weekStart = weekStart.AddDays(7))
+                {
+                    <div class="cal-week">
+                        @for (var d = 0; d < 7; d++)
+                        {
+                            var day = weekStart.AddDays(d);
+                            var inMonth = day.Month == Model.Month;
+                            var isToday = day == today;
+                            var isPast = day < today;
+                            byDay.TryGetValue(day, out var events);
+                            <div class="cal-day @(inMonth ? "" : "other") @(isToday ? "today" : "") @(isPast ? "past" : "")">
+                                <div class="cal-num">
+                                    @if (!isPast)
+                                    {
+                                        <a asp-action="Create" asp-route-date="@day.ToString("yyyy-MM-dd")" title="Request this day">@day.Day</a>
+                                    }
+                                    else
+                                    {
+                                        <span>@day.Day</span>
+                                    }
+                                </div>
+                                @if (events is not null)
+                                {
+                                    foreach (var e in events)
+                                    {
+                                        var mine = e.UserId == Model.CurrentUserId;
+                                        <div class="cal-event @(mine ? "mine" : "")"
+                                             title="@e.Purpose — @e.Department · @e.NumberOfAttendees attendees">
+                                            <div class="cal-event-title">@e.Purpose</div>
+                                            <div class="cal-event-time">
+                                                @AppClock.Today.Add(e.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(e.EffectiveEndTime).ToString("h:mm tt")
+                                            </div>
+                                            <div class="cal-event-dept">@(e.Department + (mine ? " · yours" : ""))</div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

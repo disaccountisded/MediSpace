@@ -1,0 +1,71 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Admin dashboard</h1>
+        <p class="text-secondary mb-0">Review requests for the Multi Media Room.</p>
+    </div>
+    <a asp-action="Reservations" class="btn btn-outline-primary">All reservations</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="card stat-tile h-100" style="--tile:#f59e0b"><div class="card-body">
+        <div class="text-secondary small">Waiting for review</div><div class="display-6 fw-semibold">@Model.Pending</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-tile h-100" style="--tile:#16a34a"><div class="card-body">
+        <div class="text-secondary small">Approved</div><div class="display-6 fw-semibold">@Model.Approved</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-tile h-100" style="--tile:#dc2626"><div class="card-body">
+        <div class="text-secondary small">Disapproved</div><div class="display-6 fw-semibold">@Model.Rejected</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-tile h-100" style="--tile:#1f6feb"><div class="card-body">
+        <div class="text-secondary small">Registered users</div><div class="display-6 fw-semibold">@Model.UserCount</div></div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Pending requests</h2>
+                <a asp-action="Reservations" asp-route-status="Pending" class="small">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (!Model.PendingList.Any())
+                {
+                    <div class="list-group-item text-secondary py-4 text-center">Nothing waiting for review. 🎉</div>
+                }
+                @foreach (var r in Model.PendingList)
+                {
+                    <a asp-action="Review" asp-route-id="@r.Id" class="list-group-item list-group-item-action py-3">
+                        <div class="d-flex justify-content-between">
+                            <div class="fw-semibold">@r.ReservedBy <span class="text-secondary fw-normal">· @r.Department</span></div>
+                            <span class="small text-secondary">@r.NumberOfAttendees pax</span>
+                        </div>
+                        <div class="small text-secondary">
+                            @r.ReservationDate.ToString("MMM dd, yyyy") ·
+                            @AppClock.Today.Add(r.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(r.EndTime).ToString("h:mm tt")
+                        </div>
+                        <div class="small text-truncate">@r.Purpose</div>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Upcoming approved schedule</h2></div>
+            <div class="list-group list-group-flush">
+                @if (!Model.UpcomingApproved.Any())
+                {
+                    <div class="list-group-item text-secondary py-4 text-center">No upcoming approved reservations.</div>
+                }
+                @foreach (var r in Model.UpcomingApproved)
+                {
+                    <a asp-action="Review" asp-route-id="@r.Id" class="list-group-item list-group-item-action">
+                        <div class="fw-semibold">@r.ReservationDate.ToString("ddd, MMM dd") · @AppClock.Today.Add(r.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(r.EffectiveEndTime).ToString("h:mm tt")</div>
+                        <div class="small text-secondary">@r.ReservedBy · @r.NumberOfAttendees pax</div>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

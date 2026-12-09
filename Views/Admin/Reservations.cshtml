@@ -1,0 +1,68 @@
+@model IEnumerable<Reservation>
+@{
+    ViewData["Title"] = "All Reservations";
+    string? current = ViewBag.Status as string;
+    string Tab(string? s) => string.Equals(current, s, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<div class="mb-3">
+    <h1 class="h3 fw-bold mb-1">All reservations</h1>
+    <p class="text-secondary mb-0">Open a request to read the letter, then approve or disapprove it.</p>
+</div>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(current is null ? "active" : "")" asp-action="Reservations">All</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("Pending")" asp-action="Reservations" asp-route-status="Pending">Pending</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("Approved")" asp-action="Reservations" asp-route-status="Approved">Approved</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("Rejected")" asp-action="Reservations" asp-route-status="Rejected">Disapproved</a></li>
+</ul>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        @if (!Model.Any())
+        {
+            <div class="text-center text-secondary py-5">No reservations to show.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr><th>Requester</th><th>Date</th><th>Time</th><th>Purpose</th><th>Pax</th><th>Letter</th><th>Status</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><div class="fw-semibold">@item.ReservedBy</div><div class="small text-secondary">@item.Department</div></td>
+                            <td class="text-nowrap">@item.ReservationDate.ToString("MMM dd, yyyy")</td>
+                            <td class="text-nowrap">@AppClock.Today.Add(item.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(item.EffectiveEndTime).ToString("h:mm tt")</td>
+                            <td class="purpose-cell">@item.Purpose</td>
+                            <td>@item.NumberOfAttendees</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.LetterFileName))
+                                {
+                                    <div class="d-flex gap-1">
+                                        <a asp-action="Review" asp-route-id="@item.Id" asp-route-preview="true" class="btn btn-sm btn-outline-primary icon-btn" title="Preview letter" aria-label="Preview letter"><partial name="_IconEye" /></a>
+                                        <a asp-controller="Letters" asp-action="Download" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary icon-btn" title="Download letter" aria-label="Download letter"><partial name="_IconDownload" /></a>
+                                    </div>
+                                }
+                                else { <span class="text-secondary">—</span> }
+                            </td>
+                            <td><partial name="_StatusBadge" model="item.Status" /></td>
+                            <td>
+                                <div class="d-flex flex-wrap justify-content-end gap-1">
+                                    <a asp-action="Review" asp-route-id="@item.Id"
+                                       class="btn btn-sm @(item.Status == ReservationStatus.Pending ? "btn-primary" : "btn-outline-primary")">
+                                        @(item.Status == ReservationStatus.Pending ? "Review" : "View")
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

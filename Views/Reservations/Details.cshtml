@@ -1,0 +1,66 @@
+@model Reservation
+@{
+    ViewData["Title"] = "Reservation Details";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <a asp-action="MyRequests" class="text-decoration-none">&larr; Back to my requests</a>
+
+        @if (Model.Status != ReservationStatus.Pending)
+        {
+            var approved = Model.Status == ReservationStatus.Approved;
+            <div class="alert @(approved ? "alert-success" : "alert-danger") mt-3">
+                <div class="fw-semibold mb-1">
+                    @(approved ? "Your reservation was approved" : "Your reservation was disapproved")
+                    @if (!string.IsNullOrEmpty(Model.ReviewedBy)) { <span class="fw-normal">by @Model.ReviewedBy</span> }
+                    @if (Model.ReviewedAt is not null) { <span class="fw-normal">· @Model.ReviewedAt.Value.ToString("MMM dd, yyyy h:mm tt")</span> }
+                </div>
+                @if (approved && Model.ApprovedEndTime is not null)
+                {
+                    <div>The Multi Media Room may be used <strong>until @AppClock.Today.Add(Model.ApprovedEndTime.Value).ToString("h:mm tt")</strong>.</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AdminComment))
+                {
+                    <div class="mt-2"><span class="fw-semibold">Administrator's comment:</span> @Model.AdminComment</div>
+                }
+            </div>
+        }
+
+        <div class="card border-0 shadow-sm mt-3">
+            <div class="card-header bg-white p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div><div class="text-primary small fw-semibold">MEDISPACE · MULTI MEDIA ROOM</div><h1 class="h3 mb-0">Reservation Details</h1></div>
+                    <partial name="_StatusBadge" model="Model.Status" />
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Requester</dt><dd class="col-sm-8">@Model.ReservedBy</dd>
+                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@Model.Email</dd>
+                    <dt class="col-sm-4">Department</dt><dd class="col-sm-8">@Model.Department</dd>
+                    <dt class="col-sm-4">Purpose</dt><dd class="col-sm-8">@Model.Purpose</dd>
+                    <dt class="col-sm-4">Things needed</dt><dd class="col-sm-8" style="white-space: pre-line">@Model.EquipmentNeeded</dd>
+                    <dt class="col-sm-4">Reservation date</dt><dd class="col-sm-8">@Model.ReservationDate.ToString("MMMM dd, yyyy")</dd>
+                    <dt class="col-sm-4">Requested time</dt><dd class="col-sm-8">@AppClock.Today.Add(Model.StartTime).ToString("h:mm tt") – @AppClock.Today.Add(Model.EndTime).ToString("h:mm tt")</dd>
+                    <dt class="col-sm-4">Attendees</dt><dd class="col-sm-8">@Model.NumberOfAttendees</dd>
+                    <dt class="col-sm-4">Request letter</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrEmpty(Model.LetterFileName))
+                        {
+                            <a asp-controller="Letters" asp-action="Download" asp-route-id="@Model.Id">@Model.LetterFileName</a>
+                        }
+                        else { <span class="text-secondary">—</span> }
+                    </dd>
+                    <dt class="col-sm-4">Submitted</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("MMM dd, yyyy h:mm tt")</dd>
+                </dl>
+                <div class="mt-4 d-flex gap-2">
+                    @if (Model.Status == ReservationStatus.Pending)
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
+                    }
+                    <a asp-action="MyRequests" class="btn btn-outline-secondary">Back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
